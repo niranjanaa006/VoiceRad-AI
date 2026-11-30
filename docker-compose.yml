@@ -1,0 +1,8 @@
+
+services:
+  voicerad-ai:
+    build: .
+    container_name: voicerad-ai
+    ports:
+      - "3000:8000"
+    restart: unless-stopped

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceRad AI | Radiology Workstation</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#edf2f8;color:#172b43}
+header{background:#102b49;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:25px}
+header p{margin:5px 0 0;color:#bdcee0;font-size:13px}
+.status{background:#d7f5e5;color:#176c43;padding:8px 13px;border-radius:20px;font-size:12px}
+.layout{max-width:1200px;margin:25px auto;padding:0 18px;display:grid;grid-template-columns:250px 1fr;gap:20px}
+.panel{background:white;border-radius:12px;padding:20px;box-shadow:0 3px 14px #172b4310;margin-bottom:17px}
+h2{font-size:17px;margin:0 0 16px}
+h3{font-size:14px;margin:17px 0 8px}
+label{display:block;font-size:13px;font-weight:bold;margin:13px 0 7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d5dfeb;border-radius:7px;font:inherit;background:white;color:#172b43}
+textarea{min-height:100px;resize:vertical;line-height:1.6}
+button{border:0;border-radius:7px;padding:11px 15px;cursor:pointer;font-weight:bold;margin:5px 4px 5px 0}
+.primary{background:#1769aa;color:white}
+.secondary{background:#e8eff7;color:#173653}
+.danger{background:#fce8e8;color:#a32626}
+.case{padding:12px;background:#f4f7fb;border-radius:8px;margin:9px 0;cursor:pointer;font-size:13px}
+.case:hover{background:#e3effb}
+.hint{font-size:12px;color:#728198;line-height:1.5}
+#status{font-size:13px;color:#1769aa}
+.output{background:#f7f9fc;border:1px solid #dce5ef;border-radius:8px;padding:16px;white-space:pre-wrap;line-height:1.7;min-height:100px}
+ .review-result{margin-top:12px;padding:12px;border-radius:8px;background:#f4f7fb;border:1px solid #dce5ef;font-size:13px;line-height:1.6}
+ .review-result ul{margin:7px 0 0;padding-left:20px}
+ .review-result.good{background:#eaf7ef;border-color:#b9e2c8;color:#176c43}
+ .review-result.warn{background:#fff7e6;border-color:#f0d69b;color:#76520a}
+.toolbar{display:flex;flex-wrap:wrap;gap:5px}
+.tag{display:inline-block;background:#e8f1fb;color:#1769aa;padding:5px 9px;border-radius:5px;font-size:11px}
+footer{text-align:center;color:#718096;padding:20px;font-size:12px}
+@media(max-width:750px){.layout{grid-template-columns:1fr}header{align-items:flex-start;gap:10px;flex-direction:column}}
+</style>
+</head>
+
+<body>
+<header>
+ <div>
+  <h1>✚ VoiceRad AI</h1>
+  <p>Voice-first Radiology Documentation Workstation</p>
+ </div>
+ <span class="status">● Prototype Active</span>
+</header>
+
+<main class="layout">
+
+<aside>
+ <section class="panel">
+  <h2>Case Worklist</h2>
+  <p class="hint">Select a demonstration case.</p>
+  <div class="case" onclick="loadSample('chest')">🫁 Chest X-ray — Sample 01</div>
+  <div class="case" onclick="loadSample('abdomen')">🩻 Abdomen X-ray — Sample 02</div>
+  <div class="case" onclick="loadSample('normal')">📋 Normal Chest — Sample 03</div>
+  <button class="secondary" onclick="clearForm()">+ New Case</button>
+ </section>
+
+ <section class="panel">
+  <h2>Examination</h2>
+  <label>Case ID</label>
+  <input id="caseId" placeholder="e.g. DEMO-001">
+  <label>Examination</label>
+  <select id="exam">
+   <option>Chest X-ray</option>
+   <option>Abdominal X-ray</option>
+  </select>
+  <label>Projection / View</label>
+  <select id="view">
+   <option>Not specified</option>
+   <option>PA view</option>
+   <option>AP view</option>
+   <option>Supine view</option>
+   <option>Erect view</option>
+  </select>
+ </section>
+</aside>
+
+<div>
+ <section class="panel">
+  <h2>🎙 Voice Dictation Studio</h2>
+  <p class="hint">Dictate observations or type them manually. Always verify the transcript.</p>
+  <div class="toolbar">
+   <button class="primary" id="recordBtn" onclick="toggleRecording()">🎙 Start Recording</button>
+   <button class="secondary" onclick="dictation.value=''">Clear Dictation</button>
+  </div>
+  <p id="status">Microphone ready.</p>
+  <label>Clinical indication</label>
+  <input id="clinical" placeholder="e.g. Fever and cough">
+  <label>Dictated findings</label>
+  <textarea id="dictation" placeholder="Speak or type radiological observations here..."></textarea>
+  <p class="hint">Tip: Dictate one sentence at a time for easier verification.</p>
+ </section>
+
+ <section class="panel">
+  <h2>🧠 Medical Terminology Review</h2>
+  <p class="hint">Identifies possible speech-recognition terminology errors for radiologist verification.</p>
+  <button class="secondary" onclick="suggestCorrections()">Check Common Terms</button>
+  <div id="corrections" class="hint">Correction suggestions will appear here.</div>
+  </section>
+
+  <section class="panel">
+   <h2>✓ Report Quality Check</h2>
+<p class="hint">Evaluates report completeness by identifying missing sections and unfinished entries before report finalisation.</p>
+   <button class="primary" onclick="checkReportQuality()">Check Report Quality</button>
+   <div id="qualityResult" class="review-result" aria-live="polite">Quality-check results will appear here.</div>
+ </section>
+
+ <section class="panel">
+  <h2>📄 Structured Radiology Report</h2>
+
+  <label>Technique</label>
+  <textarea id="technique" placeholder="Describe the examination technique..."></textarea>
+
+  <label>Findings</label>
+  <textarea id="findings" placeholder="Verified radiological findings..."></textarea>
+
+  <label>Impression</label>
+  <textarea id="impression" placeholder="Radiologist's verified impression..."></textarea>
+
+  <div class="toolbar">
+   <button class="primary" onclick="generateReport()">Generate Report</button>
+   <button class="secondary" onclick="copyReport()">Copy Report</button>
+   <button class="secondary" onclick="downloadReport()">Download TXT</button>
+  </div>
+
+  <h3>Report Preview</h3>
+  <div class="output" id="report">Your report will appear here.</div>
+ </section>
+
+ <section class="panel">
+  <h2>⚠ Clinical Safety</h2>
+  <VoiceRad AI supports radiology documentation and report preparation. It does not independently interpret medical images or establish diagnoses. The reporting radiologist remains responsible for the final report and its clinical content. Use fictional or de-identified cases only. All transcripts, findings and impressions must be checked and approved by a qualified radiologist. Use fictional or de-identified cases only.</p>
+ </section>
+</div>
+</main>
+
+<footer>VoiceRad AI | Hackathon Prototype | Radiologist review required</footer>
+
+<script>
+let recognition=null;
+let isRecording=false;
+
+const dictation=document.getElementById("dictation");
+const statusText=document.getElementById("status");
+const recordBtn=document.getElementById("recordBtn");
+
+function toggleRecording(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  statusText.textContent="Speech recognition unavailable. Use Wispr Flow or type manually.";
+  return;
+ }
+ if(isRecording){recognition.stop();return;}
+
+ recognition=new SpeechRecognition();
+ recognition.lang="en-IN";
+ recognition.continuous=true;
+ recognition.interimResults=true;
+
+ let finalText=dictation.value.trim();
+ if(finalText) finalText+=" ";
+
+ recognition.onstart=()=>{
+  isRecording=true;
+  recordBtn.textContent="⏹ Stop Recording";
+  recordBtn.classList.add("danger");
+  statusText.textContent="Listening... Speak clearly.";
+ };
+
+ recognition.onresult=(event)=>{
+  let current="";
+  for(let i=0;i<event.results.length;i++){
+   if(event.results[i].isFinal) current+=event.results[i][0].transcript+" ";
+  }
+  dictation.value=finalText+current;
+ };
+
+ recognition.onerror=(event)=>{
+  statusText.textContent="Microphone error: "+event.error;
+ };
+
+ recognition.onend=()=>{
+  isRecording=false;
+  recordBtn.textContent="🎙 Start Recording";
+  recordBtn.classList.remove("danger");
+  statusText.textContent="Recording stopped. Review your transcript.";
+ };
+ recognition.start();
+}
+
+ async function suggestCorrections(){
+  const text=dictation.value.trim();
+  const area=document.getElementById("corrections");
+  if(!text){area.textContent="Enter or dictate findings before checking terminology.";return;}
+  area.textContent="Checking possible terminology issues...";
+  try{
+   const response=await fetch("/check-terms",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({text})
+   });
+   if(!response.ok) throw new Error("API returned "+response.status);
+   const data=await response.json();
+   const suggestions=data.suggestions||[];
+   area.innerHTML="";
+   if(!suggestions.length){
+    area.textContent="No matches in the current suggestion list. This does not confirm that all terminology is correct; please verify the transcript.";
+    return;
+   }
+   suggestions.forEach(item=>{
+    const row=document.createElement("p");
+    row.textContent=item.recognised_text+" → "+item.suggested_term+" (needs human verification) ";
+    const btn=document.createElement("button");
+    btn.className="secondary";
+    btn.textContent="Apply suggestion";
+    btn.onclick=()=>{
+     const escaped=item.recognised_text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+     dictation.value=dictation.value.replace(new RegExp(escaped,"gi"),item.suggested_term);
+     row.textContent="Applied draft wording: "+item.suggested_term+". Please verify.";
+    };
+    row.appendChild(btn);
+    area.appendChild(row);
+   });
+  }catch(error){
+   area.textContent="Could not reach the terminology service. Check that the VoiceRad AI server is running, then try again.";
+  }
+ }
+
+ async function checkReportQuality(){
+  const result=document.getElementById("qualityResult");
+  const payload={
+   clinical_indication:document.getElementById("clinical").value,
+   technique:document.getElementById("technique").value,
+   findings:document.getElementById("findings").value.trim()||dictation.value.trim(),
+   impression:document.getElementById("impression").value
+  };
+  result.className="review-result";
+  result.textContent="Checking report sections...";
+  try{
+   const response=await fetch("/quality-check",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(payload)
+   });
+   if(!response.ok) throw new Error("API returned "+response.status);
+   const data=await response.json();
+   const issues=data.issues||[];
+   result.innerHTML="";
+   const heading=document.createElement("strong");
+   if(issues.length){
+    result.classList.add("warn");
+    heading.textContent="Incomplete report — "+issues.length+" item(s) flagged";
+}else{
+    result.classList.add("good");
+    heading.textContent="Completeness check passed — all required sections are populated";
+}
+   }else{
+    result.classList.add("good");
+    heading.textContent="All required sections are present — ready for radiologist review";
+   }
+   result.appendChild(heading);
+   if(issues.length){
+    const list=document.createElement("ul");
+    issues.forEach(issue=>{const item=document.createElement("li");item.textContent=issue;list.appendChild(item);});
+    result.appendChild(list);
+   }
+   const note=document.createElement("p");
+   note.textContent="This check assesses section completeness only. It does not verify clinical accuracy or replace radiologist review.";
+   result.appendChild(note);
+  }catch(error){
+   result.className="review-result warn";
+   result.textContent="Could not reach the quality-check service. Check that the VoiceRad AI server is running, then try again.";
+  }
+ }
+
+function generateReport(){
+ const caseId=document.getElementById("caseId").value||"Not provided";
+ const exam=document.getElementById("exam").value;
+ const view=document.getElementById("view").value;
+ const clinical=document.getElementById("clinical").value||"Not provided";
+ const technique=document.getElementById("technique").value||"Not provided";
+ const findings=document.getElementById("findings").value||dictation.value||"Not provided";
+ const impression=document.getElementById("impression").value||"Pending radiologist interpretation.";
+
+ const report=`VOICERAD AI — RADIOLOGY REPORT
+
+Case ID: ${caseId}
+Examination: ${exam}
+Projection / View: ${view}
+
+CLINICAL INDICATION
+${clinical}
+
+TECHNIQUE
+${technique}
+
+FINDINGS
+${findings}
+
+IMPRESSION
+${impression}
+
+STATUS: DRAFT — NOT YET FINALISED.`;
+ document.getElementById("report").textContent=report;
+}
+
+function copyReport(){
+ const text=document.getElementById("report").textContent;
+ navigator.clipboard.writeText(text).then(()=>alert("Report copied."));
+}
+
+function downloadReport(){
+ const text=document.getElementById("report").textContent;
+ const blob=new Blob([text],{type:"text/plain"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(blob);
+ link.download="VoiceRad_Report.txt";
+ link.click();
+ URL.revokeObjectURL(link.href);
+}
+
+function loadSample(type){
+ clearForm();
+ if(type==="chest"){
+  document.getElementById("caseId").value="DEMO-001";
+  document.getElementById("exam").value="Chest X-ray";
+  document.getElementById("view").value="PA view";
+  document.getElementById("clinical").value="Fever and cough";
+  dictation.value="Patchy air-space opacity in the right lower lung zone. Cardiomediastinal silhouette is within normal limits. No pleural effusion or pneumothorax.";
+  document.getElementById("technique").value="PA chest radiograph obtained.";
+ }else if(type==="abdomen"){
+  document.getElementById("caseId").value="DEMO-002";
+  document.getElementById("exam").value="Abdominal X-ray";
+  document.getElementById("view").value="Supine view";
+  document.getElementById("clinical").value="Abdominal pain";
+  dictation.value="Non-obstructive bowel gas pattern. No dilated bowel loops identified.";
+  document.getElementById("technique").value="Supine abdominal radiograph obtained.";
+ }else{
+  document.getElementById("caseId").value="DEMO-003";
+  document.getElementById("exam").value="Chest X-ray";
+  document.getElementById("view").value="PA view";
+  document.getElementById("clinical").value="Routine chest examination";
+  dictation.value="Both lung fields are clear. Cardiomediastinal silhouette is within normal limits. No pleural effusion or pneumothorax.";
+  document.getElementById("technique").value="PA chest radiograph obtained.";
+ }
+}
+
+function clearForm(){
+ ["caseId","clinical","technique","findings","impression"].forEach(id=>document.getElementById(id).value="");
+ dictation.value="";
+ document.getElementById("corrections").textContent="Correction suggestions will appear here.";
+ document.getElementById("qualityResult").className="review-result";
+ document.getElementById("qualityResult").textContent="Quality-check results will appear here.";
+ document.getElementById("report").textContent="Your report will appear here.";
+ document.getElementById("view").value="Not specified";
+ document.getElementById("exam").value="Chest X-ray";
+}
+</script>
+</body>
+</html>
